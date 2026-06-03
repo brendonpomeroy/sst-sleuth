@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "sst-explorer",
+  "productName": "SST Sleuth",
   "version": "0.1.0",
   "identifier": "com.brendonroberts.sst-explorer",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "sst-explorer",
+        "title": "SST Sleuth",
         "width": 800,
         "height": 600
       }
