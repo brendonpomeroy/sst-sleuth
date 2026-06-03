@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "../../components/ui/Button";
+import { Collapse } from "../../components/ui/Collapse";
 import { Chip } from "../../components/ui/Chip";
 import { Segmented } from "../../components/ui/Segmented";
 import { Select } from "../../components/ui/Select";
@@ -58,8 +59,12 @@ export function Toolbar({ vm }: { vm: LogViewerViewModel }) {
         </Button>
       </div>
 
-      {showLabels && <LabelPanel vm={vm} />}
-      {showFilters && <FilterPanel vm={vm} />}
+      <Collapse open={showLabels}>
+        <LabelPanel vm={vm} />
+      </Collapse>
+      <Collapse open={showFilters}>
+        <FilterPanel vm={vm} />
+      </Collapse>
     </div>
   );
 }
@@ -74,7 +79,7 @@ function LabelPanel({ vm }: { vm: LogViewerViewModel }) {
       </p>
 
       {vm.customLabels.map((label) => (
-        <div key={label.id} className="flex items-center gap-2">
+        <div key={label.id} className="animate-row-in flex items-center gap-2">
           <TextInput
             className="flex-1"
             value={label.expr}
@@ -155,7 +160,7 @@ function RuleRow(props: {
 }) {
   const { rule, onChange, onRemove } = props;
   return (
-    <div className="flex items-center gap-2">
+    <div className="animate-row-in flex items-center gap-2">
       <Select value={rule.key} onChange={(e) => onChange({ key: e.target.value as FilterKey })}>
         {FILTER_KEYS.map((k) => (
           <option key={k.key} value={k.key}>

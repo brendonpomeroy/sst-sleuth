@@ -126,6 +126,116 @@
   --shadow-card: var(--shadow);
 }
 
+/* ============================================================
+   Splash screen — the magnifier scans the cloud, settles, fades.
+   The glass <g> is translated through waypoints across the cloud
+   (values are SVG user units, relative to its resting cutout),
+   then returns home for the final pause.
+   ============================================================ */
+@keyframes sleuth-scan {
+  /* A smooth, constant-speed orbit of the cloud (translations are SVG user
+     units, relative to the glass's resting cutout), then ease home to pause. */
+  0%   { transform: translate(0px, 0px); }      /* home (resting cutout)  */
+  6%   { transform: translate(-24px, -1px); }   /* glide onto the cloud   */
+  18%  { transform: translate(-61px, 14px); }   /* bottom                 */
+  30%  { transform: translate(-98px, -1px); }   /* bottom-left            */
+  42%  { transform: translate(-113px, -38px); } /* left                   */
+  54%  { transform: translate(-98px, -75px); }  /* top-left               */
+  66%  { transform: translate(-61px, -90px); }  /* crown                  */
+  78%  { transform: translate(-24px, -75px); }  /* top-right              */
+  86%  { transform: translate(-9px, -38px); }   /* right                  */
+  94%  { transform: translate(0px, 0px); }      /* settle home            */
+  100% { transform: translate(0px, 0px); }      /* hold (the pause)       */
+}
+
+@keyframes sleuth-dots {
+  0%, 20%  { opacity: 0.25; }
+  50%      { opacity: 1; }
+  80%, 100%{ opacity: 0.25; }
+}
+
+.sleuth-glass {
+  /* linear keeps the orbit gliding at a steady pace between waypoints */
+  animation: sleuth-scan 3.4s linear forwards;
+}
+.sleuth-dot {
+  animation: sleuth-dots 1.4s ease-in-out infinite;
+}
+.sleuth-dot:nth-child(2) { animation-delay: 0.2s; }
+.sleuth-dot:nth-child(3) { animation-delay: 0.4s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sleuth-glass,
+  .sleuth-dot {
+    animation: none;
+  }
+}
+
+/* ============================================================
+   Entrance — a row settles in rather than popping. Used for new
+   invocations landing on the board and freshly-added filter/label
+   rows. Pairs with <Collapse/> for height transitions.
+   ============================================================ */
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-row-in {
+  animation: row-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-row-in {
+    animation: none;
+  }
+}
+
+/* ============================================================
+   Detail panel — the case file slides in from the right over a
+   dimmed backdrop when an invocation is inspected.
+   ============================================================ */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.2s ease-out both;
+}
+
+.animate-panel-in {
+  animation: panel-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-panel-in {
+    animation: none;
+  }
+}
+
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;

@@ -11,8 +11,10 @@
  */
 
 import { useLogViewerViewModel } from "./useLogViewerViewModel";
+import { Appear } from "../components/ui/Appear";
 import { EmptyState } from "./components/EmptyState";
 import { FunctionSidebar } from "./components/FunctionSidebar";
+import { InvocationPanel } from "./components/InvocationPanel";
 import { InvocationRow } from "./components/InvocationRow";
 import { LogViewerHeader } from "./components/LogViewerHeader";
 import { Toolbar } from "./components/Toolbar";
@@ -44,12 +46,15 @@ export function LogViewer() {
 
         <main className="flex flex-1 flex-col gap-2 overflow-y-auto p-3">
           {vm.shown.map((inv) => (
-            <InvocationRow
-              key={inv.id}
-              inv={inv}
-              display={vm.display}
-              customLabels={vm.customLabels}
-            />
+            <Appear key={inv.id}>
+              <InvocationRow
+                inv={inv}
+                display={vm.display}
+                customLabels={vm.customLabels}
+                selected={vm.inspected?.id === inv.id}
+                onSelect={() => vm.inspect(inv)}
+              />
+            </Appear>
           ))}
 
           {vm.shown.length === 0 &&
@@ -70,6 +75,8 @@ export function LogViewer() {
             ))}
         </main>
       </div>
+
+      <InvocationPanel inv={vm.inspected} onClose={vm.closeInspector} />
     </div>
   );
 }

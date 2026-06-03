@@ -30,6 +30,7 @@ import {
   saveCustomLabels,
   type CustomLabel,
 } from "./customLabels";
+import type { Invocation } from "./types";
 
 export function useLogViewerViewModel() {
   const logs = useSstDevLogs();
@@ -39,6 +40,7 @@ export function useLogViewerViewModel() {
   const [rules, setRules] = useState<FilterRule[]>([]);
   const [combinator, setCombinator] = useState<FilterCombinator>("and");
   const [customLabels, setCustomLabels] = useState<CustomLabel[]>(loadCustomLabels);
+  const [inspectedId, setInspectedId] = useState<string | null>(null);
 
   // Persist display toggles + custom labels across sessions (best-effort).
   useEffect(() => saveDisplayOptions(display), [display]);
@@ -56,6 +58,18 @@ export function useLogViewerViewModel() {
 
   /** Count after filtering, for the selected scope. */
   const shownCount = shown.length;
+
+  /* ── inspection (right-hand detail panel) ──────────────────────────────── */
+
+  // Resolve by id against live data so the panel reflects late-arriving state
+  // (SST re-sends the same invocation `id` as it completes).
+  const inspected = useMemo<Invocation | null>(
+    () => (inspectedId ? logs.all.find((i) => i.id === inspectedId) ?? null : null),
+    [inspectedId, logs.all],
+  );
+
+  const inspect = useCallback((inv: Invocation) => setInspectedId(inv.id), []);
+  const closeInspector = useCallback(() => setInspectedId(null), []);
 
   /* ── display commands ──────────────────────────────────────────────────── */
 
@@ -115,6 +129,11 @@ export function useLogViewerViewModel() {
     // derived list
     shown,
     shownCount,
+
+    // inspection panel
+    inspected,
+    inspect,
+    closeInspector,
 
     // display toggles
     display,
