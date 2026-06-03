@@ -1,0 +1,145 @@
+/**
+ * ViewModel for the log viewer.
+ *
+ * Owns all presentation state — selected function, display toggles, and filter
+ * rules — and derives the filtered, ordered list the View renders. The View
+ * (`LogViewer`) holds no business logic; it reads this surface and calls its
+ * commands.
+ */
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSstDevLogs } from "./useSstDevLogs";
+import {
+  defaultDisplayOptions,
+  loadDisplayOptions,
+  saveDisplayOptions,
+  type DisplayField,
+  type DisplayOptions,
+} from "./displayFields";
+import {
+  applyFilters,
+  newRule,
+  type FilterCombinator,
+  type FilterKey,
+  type FilterOp,
+  type FilterRule,
+} from "./filters";
+import {
+  loadCustomLabels,
+  newCustomLabel,
+  saveCustomLabels,
+  type CustomLabel,
+} from "./customLabels";
+
+export function useLogViewerViewModel() {
+  const logs = useSstDevLogs();
+
+  const [selected, setSelected] = useState<string | "all">("all");
+  const [display, setDisplay] = useState<DisplayOptions>(loadDisplayOptions);
+  const [rules, setRules] = useState<FilterRule[]>([]);
+  const [combinator, setCombinator] = useState<FilterCombinator>("and");
+  const [customLabels, setCustomLabels] = useState<CustomLabel[]>(loadCustomLabels);
+
+  // Persist display toggles + custom labels across sessions (best-effort).
+  useEffect(() => saveDisplayOptions(display), [display]);
+  useEffect(() => saveCustomLabels(customLabels), [customLabels]);
+
+  const functions = useMemo(
+    () => Object.keys(logs.byFunction).sort(),
+    [logs.byFunction],
+  );
+
+  const shown = useMemo(() => {
+    const base = selected === "all" ? logs.all : logs.byFunction[selected] ?? [];
+    return applyFilters(base, rules, combinator).slice().reverse(); // newest first
+  }, [selected, logs.all, logs.byFunction, rules, combinator]);
+
+  /** Count after filtering, for the selected scope. */
+  const shownCount = shown.length;
+
+  /* ── display commands ──────────────────────────────────────────────────── */
+
+  const toggleField = useCallback((key: DisplayField) => {
+    setDisplay((d) => ({ ...d, [key]: !d[key] }));
+  }, []);
+
+  const resetDisplay = useCallback(() => {
+    setDisplay(defaultDisplayOptions());
+  }, []);
+
+  /* ── custom-label commands ─────────────────────────────────────────────── */
+
+  const addCustomLabel = useCallback(() => {
+    setCustomLabels((ls) => [...ls, newCustomLabel()]);
+  }, []);
+
+  const updateCustomLabel = useCallback((id: string, expr: string) => {
+    setCustomLabels((ls) => ls.map((l) => (l.id === id ? { ...l, expr } : l)));
+  }, []);
+
+  const removeCustomLabel = useCallback((id: string) => {
+    setCustomLabels((ls) => ls.filter((l) => l.id !== id));
+  }, []);
+
+  /* ── filter commands ───────────────────────────────────────────────────── */
+
+  const addRule = useCallback(() => {
+    setRules((rs) => [...rs, newRule()]);
+  }, []);
+
+  const updateRule = useCallback(
+    (id: string, patch: Partial<Pick<FilterRule, "key" | "op" | "value" | "expr">>) => {
+      setRules((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+    },
+    [],
+  );
+
+  const removeRule = useCallback((id: string) => {
+    setRules((rs) => rs.filter((r) => r.id !== id));
+  }, []);
+
+  const clearRules = useCallback(() => setRules([]), []);
+
+  return {
+    // connection / data
+    status: logs.status,
+    info: logs.info,
+    totalCount: logs.all.length,
+    byFunction: logs.byFunction,
+    functions,
+
+    // selection
+    selected,
+    select: setSelected,
+
+    // derived list
+    shown,
+    shownCount,
+
+    // display toggles
+    display,
+    toggleField,
+    resetDisplay,
+
+    // custom labels
+    customLabels,
+    addCustomLabel,
+    updateCustomLabel,
+    removeCustomLabel,
+
+    // filters
+    rules,
+    combinator,
+    setCombinator,
+    addRule,
+    updateRule,
+    removeRule,
+    clearRules,
+
+    // passthrough
+    clearAll: logs.clearAll,
+  };
+}
+
+export type LogViewerViewModel = ReturnType<typeof useLogViewerViewModel>;
+export type { DisplayField, FilterKey, FilterOp };

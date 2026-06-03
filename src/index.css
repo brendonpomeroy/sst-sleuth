@@ -1,1 +1,147 @@
 @import "tailwindcss";
+
+/* ============================================================
+   Sleuth — Cloud Detective design system
+   Brand orange hsl(13 88% 60%) · Ink hsl(240 28% 14%)
+   Type: Rubik (UI) · IBM Plex Mono (evidence / code)
+
+   Two layers:
+     1. Raw token primitives + per-theme semantic tokens (CSS vars).
+     2. `@theme inline` maps the semantic tokens into Tailwind's
+        namespaces so utilities (bg-surface, text-fg, rounded-md…)
+        resolve live against [data-theme] for free theme switching.
+   ============================================================ */
+
+:root {
+  /* brand */
+  --orange-300: hsl(13 88% 72%);
+  --orange-400: hsl(13 88% 66%);
+  --orange-500: hsl(13 88% 60%);
+  --orange-600: hsl(13 88% 54%);
+  --orange-700: hsl(13 88% 48%);
+  --amber-500: hsl(43 95% 52%);
+  --amber-600: hsl(43 95% 48%);
+  --blue-400: hsl(198 39% 60%);
+  --blue-500: hsl(198 39% 51%);
+  --blue-600: hsl(198 39% 45%);
+  --red-500: hsl(2 84% 55%);
+  --red-600: hsl(2 84% 49%);
+  --green-500: hsl(150 55% 45%);
+
+  /* ink scale (indigo-noir) */
+  --ink-950: hsl(240 28% 9%);
+  --ink-900: hsl(240 28% 12%);
+  --ink-850: hsl(240 26% 15%);
+  --ink-800: hsl(240 22% 19%);
+  --ink-700: hsl(240 16% 26%);
+  --ink-600: hsl(240 12% 38%);
+  --ink-400: hsl(240 10% 60%);
+  --ink-200: hsl(240 14% 80%);
+  --cream: hsl(20 100% 99%);
+  --paper: hsl(0 0% 97%);
+}
+
+/* ---- dark: detective night (default) ---- */
+:root,
+[data-theme="dark"] {
+  /* makes native controls (select popups, scrollbars) match the theme */
+  color-scheme: dark;
+  --bg: var(--ink-950);
+  --bg-grad-1: hsl(240 30% 13%);
+  --bg-grad-2: hsl(240 28% 8%);
+  --surface: var(--ink-900);
+  --surface-2: var(--ink-850);
+  --surface-3: var(--ink-800);
+  --line: hsl(240 18% 24%);
+  --line-soft: hsl(240 18% 20%);
+  --text: var(--cream);
+  --text-dim: hsl(240 14% 72%);
+  --text-faint: hsl(240 12% 52%);
+  --accent: var(--orange-500);
+  --accent-hov: var(--orange-400);
+  --on-accent: hsl(240 30% 12%);
+  --spot: hsla(13, 88%, 60%, 0.16);
+  --shadow: 0 2px 4px hsl(240 40% 4% / 0.4), 0 8px 24px hsl(240 40% 4% / 0.45);
+
+  /* semantic / connection state */
+  --ok: var(--green-500);
+  --pending: var(--amber-500);
+  --error: var(--red-500);
+  --info: var(--blue-500);
+}
+
+/* ---- light: case file / daylight ---- */
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: var(--paper);
+  --bg-grad-1: hsl(28 60% 97%);
+  --bg-grad-2: hsl(0 0% 96%);
+  --surface: #fff;
+  --surface-2: hsl(28 40% 98%);
+  --surface-3: hsl(240 20% 96%);
+  --line: hsl(240 16% 88%);
+  --line-soft: hsl(240 16% 92%);
+  --text: var(--ink-900);
+  --text-dim: hsl(240 16% 34%);
+  --text-faint: hsl(240 12% 52%);
+  --accent: var(--orange-600);
+  --accent-hov: var(--orange-700);
+  --on-accent: #fff;
+  --spot: hsla(13, 88%, 60%, 0.12);
+  --shadow: 0 1px 2px hsl(240 28% 10% / 0.06), 0 8px 24px hsl(240 28% 10% / 0.08);
+
+  --ok: var(--green-500);
+  --pending: var(--amber-600);
+  --error: var(--red-500);
+  --info: var(--blue-500);
+}
+
+/* ---- expose semantic tokens to Tailwind utilities ---- */
+@theme inline {
+  --color-canvas: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-fg: var(--text);
+  --color-fg-dim: var(--text-dim);
+  --color-fg-faint: var(--text-faint);
+  --color-accent: var(--accent);
+  --color-accent-hov: var(--accent-hov);
+  --color-on-accent: var(--on-accent);
+  --color-ok: var(--ok);
+  --color-pending: var(--pending);
+  --color-error: var(--error);
+  --color-info: var(--info);
+
+  --font-ui: "Rubik", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-xs: 6px;
+  --radius-sm: 9px;
+  --radius-md: 13px;
+  --radius-lg: 20px;
+
+  --shadow-card: var(--shadow);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-ui);
+    color: var(--text);
+    background: var(--bg);
+    line-height: 1.55;
+    /* faint lamplight + investigative haze behind the app */
+    background-image:
+      radial-gradient(900px 500px at 78% -8%, var(--spot), transparent 60%),
+      radial-gradient(700px 600px at 0% 0%, var(--bg-grad-1), transparent 55%),
+      linear-gradient(var(--bg-grad-2), var(--bg));
+    background-attachment: fixed;
+  }
+}

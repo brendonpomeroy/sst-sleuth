@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sleuth — Cloud Detective Design System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   TOKENS  — derived from the SST palette (Console snapshot)
+   Brand orange  hsl(13 88% 60%)   ·  Ink  hsl(240 28% 14%)
+   Type: Rubik (UI)  ·  IBM Plex Mono (evidence / code)
+   ============================================================ */
+:root{
+  /* brand */
+  --orange-300:hsl(13 88% 72%); --orange-400:hsl(13 88% 66%);
+  --orange-500:hsl(13 88% 60%); --orange-600:hsl(13 88% 54%); --orange-700:hsl(13 88% 48%);
+  --amber-500:hsl(43 95% 52%);  --amber-600:hsl(43 95% 48%);
+  --blue-400:hsl(198 39% 60%);  --blue-500:hsl(198 39% 51%); --blue-600:hsl(198 39% 45%);
+  --red-500:hsl(2 84% 55%);     --red-600:hsl(2 84% 49%);
+  --green-500:hsl(150 55% 45%);
+  /* ink scale (indigo-navy) */
+  --ink-950:hsl(240 28% 9%);  --ink-900:hsl(240 28% 12%); --ink-850:hsl(240 26% 15%);
+  --ink-800:hsl(240 22% 19%); --ink-700:hsl(240 16% 26%); --ink-600:hsl(240 12% 38%);
+  --ink-400:hsl(240 10% 60%); --ink-200:hsl(240 14% 80%);
+  --cream:hsl(20 100% 99%);   --paper:hsl(0 0% 97%);
+
+  /* radii */
+  --r-xs:6px; --r-sm:9px; --r-md:13px; --r-lg:20px; --r-pill:999px;
+  /* space (4pt) */
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px; --s-8:64px;
+  /* type */
+  --font-ui:'Rubik',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+/* ---- dark (default: detective night) ---- */
+[data-theme="dark"]{
+  --bg:var(--ink-950); --bg-grad-1:hsl(240 30% 13%); --bg-grad-2:hsl(240 28% 8%);
+  --surface:var(--ink-900); --surface-2:var(--ink-850); --surface-3:var(--ink-800);
+  --line:hsl(240 18% 24%); --line-soft:hsl(240 18% 20%);
+  --text:var(--cream); --text-dim:hsl(240 14% 72%); --text-faint:hsl(240 12% 52%);
+  --accent:var(--orange-500); --accent-hov:var(--orange-400);
+  --on-accent:hsl(240 30% 12%);
+  --spot:hsla(13,88%,60%,.16);
+  --shadow:0 2px 4px hsl(240 40% 4%/.4),0 8px 24px hsl(240 40% 4%/.45);
+}
+/* ---- light (case file / daylight) ---- */
+[data-theme="light"]{
+  --bg:var(--paper); --bg-grad-1:hsl(28 60% 97%); --bg-grad-2:hsl(0 0% 96%);
+  --surface:#fff; --surface-2:hsl(28 40% 98%); --surface-3:hsl(240 20% 96%);
+  --line:hsl(240 16% 88%); --line-soft:hsl(240 16% 92%);
+  --text:var(--ink-900); --text-dim:hsl(240 16% 34%); --text-faint:hsl(240 12% 52%);
+  --accent:var(--orange-600); --accent-hov:var(--orange-700);
+  --on-accent:#fff;
+  --spot:hsla(13,88%,60%,.12);
+  --shadow:0 1px 2px hsl(240 28% 10%/.06),0 8px 24px hsl(240 28% 10%/.08);
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; font-family:var(--font-ui); color:var(--text); background:var(--bg);
+  line-height:1.55; -webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(900px 500px at 78% -8%, var(--spot), transparent 60%),
+    radial-gradient(700px 600px at 0% 0%, var(--bg-grad-1), transparent 55%),
+    linear-gradient(var(--bg-grad-2), var(--bg));
+  background-attachment:fixed;
+}
+/* faint investigative grid */
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.5; z-index:0;
+  background-image:
+    linear-gradient(var(--line-soft) 1px,transparent 1px),
+    linear-gradient(90deg,var(--line-soft) 1px,transparent 1px);
+  background-size:48px 48px; mask-image:radial-gradient(70% 60% at 50% 30%,#000,transparent 90%);
+  opacity:.12;
+}
+.wrap{max-width:1080px;margin:0 auto;padding:0 var(--s-5);position:relative;z-index:1}
+
+/* ---------- nav ---------- */
+nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px);
+  background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid var(--line-soft)}
+nav .wrap{display:flex;align-items:center;gap:var(--s-4);height:62px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.2px}
+.brand svg{width:30px;height:30px;color:var(--accent)}
+.brand small{font-family:var(--font-mono);font-size:11px;color:var(--text-faint);font-weight:500;
+  border:1px solid var(--line);border-radius:var(--r-pill);padding:2px 8px;text-transform:uppercase;letter-spacing:.6px}
+nav .links{margin-left:auto;display:flex;gap:var(--s-5);align-items:center}
+nav .links a{color:var(--text-dim);text-decoration:none;font-size:14px}
+nav .links a:hover{color:var(--text)}
+.toggle{font-family:var(--font-mono);font-size:12px;cursor:pointer;background:var(--surface-2);
+  color:var(--text-dim);border:1px solid var(--line);border-radius:var(--r-pill);padding:6px 12px}
+.toggle:hover{color:var(--text);border-color:var(--accent)}
+
+/* ---------- hero ---------- */
+header.hero{padding:var(--s-8) 0 var(--s-7)}
+.eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--accent);margin:0 0 var(--s-3)}
+header.hero h1{font-size:clamp(34px,6vw,60px);line-height:1.02;margin:0 0 var(--s-4);font-weight:700;letter-spacing:-1px}
+header.hero h1 .glow{color:var(--accent)}
+header.hero p.lede{font-size:clamp(16px,2.2vw,20px);color:var(--text-dim);max-width:60ch;margin:0 0 var(--s-5)}
+.hero-mark{float:right;width:clamp(120px,18vw,190px);height:auto;color:var(--accent);margin:0 0 var(--s-5) var(--s-5);
+  filter:drop-shadow(0 12px 30px hsla(13,88%,60%,.35))}
+.chiprow{display:flex;flex-wrap:wrap;gap:var(--s-2)}
+.chip{font-family:var(--font-mono);font-size:12px;color:var(--text-dim);background:var(--surface-2);
+  border:1px solid var(--line);border-radius:var(--r-pill);padding:5px 12px}
+
+/* ---------- section scaffolding ---------- */
+section{padding:var(--s-7) 0;border-top:1px solid var(--line-soft)}
+.sec-head{display:flex;align-items:baseline;gap:var(--s-3);margin-bottom:var(--s-5)}
+.sec-head .no{font-family:var(--font-mono);font-size:13px;color:var(--accent);font-weight:600}
+.sec-head h2{font-size:26px;margin:0;font-weight:600;letter-spacing:-.4px}
+.sec-head p{margin:0;color:var(--text-faint);font-size:14px}
+.lead{color:var(--text-dim);max-width:62ch;margin:0 0 var(--s-5)}
+.grid{display:grid;gap:var(--s-4)}
+.g3{grid-template-columns:repeat(3,1fr)} .g2{grid-template-columns:repeat(2,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:780px){.g3,.g4{grid-template-columns:repeat(2,1fr)}.g2{grid-template-columns:1fr}}
+
+/* ---------- swatches ---------- */
+.swatch{border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;background:var(--surface)}
+.swatch .chip-col{height:78px}
+.swatch .meta{padding:10px 12px;font-family:var(--font-mono);font-size:11.5px;color:var(--text-dim);display:flex;flex-direction:column;gap:2px}
+.swatch .meta b{color:var(--text);font-weight:600;font-size:12px}
+.swatch .meta span{color:var(--text-faint)}
+
+/* ---------- cards / case files ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);
+  box-shadow:var(--shadow);padding:var(--s-5)}
+.case{position:relative;background:
+  linear-gradient(var(--surface),var(--surface)) padding-box,
+  linear-gradient(135deg,var(--accent),transparent 40%) border-box;
+  border:1px solid transparent}
+.case .tag{position:absolute;top:-11px;left:18px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:1.5px;
+  text-transform:uppercase;background:var(--accent);color:var(--on-accent);padding:3px 10px;border-radius:var(--r-pill);font-weight:600}
+.card h3{margin:var(--s-2) 0 var(--s-1);font-size:16px}
+.card p{margin:0;color:var(--text-dim);font-size:14px}
+
+/* ---------- buttons ---------- */
+.row{display:flex;flex-wrap:wrap;gap:var(--s-3);align-items:center}
+.btn{font-family:var(--font-ui);font-size:14px;font-weight:500;cursor:pointer;border-radius:var(--r-sm);
+  padding:9px 16px;border:1px solid transparent;transition:.15s;display:inline-flex;align-items:center;gap:8px}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--accent);color:var(--on-accent);
+  box-shadow:0 1px 0 inset hsla(13,88%,80%,.6),var(--shadow)}
+.btn-primary:hover{background:var(--accent-hov)}
+.btn-secondary{background:var(--surface-3);color:var(--text);border-color:var(--line)}
+.btn-secondary:hover{border-color:var(--accent)}
+.btn-ghost{background:transparent;color:var(--text-dim);border-color:transparent}
+.btn-ghost:hover{color:var(--text);background:var(--surface-2)}
+.btn-danger{background:var(--red-500);color:#fff}
+.btn-danger:hover{background:var(--red-600)}
+.btn svg{width:15px;height:15px}
+
+/* ---------- status pills (maps to the log client states) ---------- */
+.pill{font-family:var(--font-mono);font-size:12px;font-weight:500;border-radius:var(--r-pill);
+  padding:4px 11px 4px 9px;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line)}
+.pill .dot{width:8px;height:8px;border-radius:50%}
+.pill.open{color:var(--green-500);background:color-mix(in srgb,var(--green-500) 12%,transparent);border-color:color-mix(in srgb,var(--green-500) 35%,transparent)}
+.pill.open .dot{background:var(--green-500);box-shadow:0 0 0 3px color-mix(in srgb,var(--green-500) 25%,transparent)}
+.pill.connecting{color:var(--amber-500);background:color-mix(in srgb,var(--amber-500) 12%,transparent);border-color:color-mix(in srgb,var(--amber-500) 35%,transparent)}
+.pill.connecting .dot{background:var(--amber-500);animation:pulse 1.1s infinite}
+.pill.closed{color:var(--red-500);background:color-mix(in srgb,var(--red-500) 12%,transparent);border-color:color-mix(in srgb,var(--red-500) 35%,transparent)}
+.pill.closed .dot{background:var(--red-500)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* evidence tags */
+.tagset{display:flex;flex-wrap:wrap;gap:var(--s-2)}
+.etag{font-family:var(--font-mono);font-size:11.5px;border:1px dashed var(--line);border-radius:var(--r-xs);
+  padding:4px 9px;color:var(--text-dim);background:var(--surface-2)}
+.etag b{color:var(--accent)}
+
+/* inputs */
+.field{display:flex;flex-direction:column;gap:6px;max-width:340px}
+.field label{font-size:12px;color:var(--text-faint);font-family:var(--font-mono);letter-spacing:.3px}
+.input{font-family:var(--font-ui);font-size:14px;color:var(--text);background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;width:100%}
+.input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--spot)}
+.search{position:relative}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--text-faint)}
+.search .input{padding-left:34px}
+
+/* log row (live evidence feed) */
+.feed{font-family:var(--font-mono);font-size:13px;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;background:var(--surface)}
+.logrow{display:flex;align-items:center;gap:12px;padding:10px 14px;border-left:3px solid var(--line)}
+.logrow+ .logrow{border-top:1px solid var(--line-soft)}
+.logrow.ok{border-left-color:var(--green-500)}
+.logrow.err{border-left-color:var(--red-500)}
+.logrow.run{border-left-color:var(--amber-500)}
+.logrow .ic{width:16px;text-align:center}
+.logrow.ok .ic{color:var(--green-500)} .logrow.err .ic{color:var(--red-500)} .logrow.run .ic{color:var(--amber-500)}
+.logrow .fn{font-weight:600;color:var(--text)}
+.logrow .ts{color:var(--text-faint)}
+.logrow .dur{margin-left:auto;color:var(--text-dim)}
+.logrow .req{color:var(--text-faint)}
+
+/* code */
+pre.code{font-family:var(--font-mono);font-size:12.5px;line-height:1.7;background:var(--ink-950);
+  color:var(--ink-200);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s-4);overflow:auto;margin:0}
+[data-theme="light"] pre.code{background:hsl(240 26% 13%);color:hsl(240 14% 86%)}
+.tok-k{color:var(--orange-400)} .tok-s{color:var(--blue-400)} .tok-c{color:var(--ink-400)} .tok-n{color:var(--amber-500)}
+.copybar{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s-2)}
+.copybar button{font-family:var(--font-mono);font-size:11px}
+
+/* tabs */
+.tabs{display:flex;gap:4px;background:var(--surface-2);padding:4px;border-radius:var(--r-pill);width:max-content;border:1px solid var(--line)}
+.tabs button{font-family:var(--font-mono);font-size:12.5px;border:none;background:transparent;color:var(--text-dim);
+  padding:6px 14px;border-radius:var(--r-pill);cursor:pointer}
+.tabs button.active{background:var(--accent);color:var(--on-accent)}
+
+/* table */
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line-soft)}
+th{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--text-faint);font-weight:500}
+tbody tr:hover{background:var(--surface-2)}
+td code{font-family:var(--font-mono);font-size:12px;color:var(--accent)}
+
+/* alert */
+.alert{display:flex;gap:12px;padding:14px 16px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--surface)}
+.alert .bar{width:3px;border-radius:3px;background:var(--accent)}
+.alert.info .bar{background:var(--blue-500)} .alert.warn .bar{background:var(--amber-500)} .alert.err .bar{background:var(--red-500)}
+.alert b{display:block;font-size:14px;margin-bottom:2px}
+.alert span{font-size:13px;color:var(--text-dim)}
+
+/* type specimens */
+.spec{border-left:3px solid var(--line);padding-left:var(--s-4);margin-bottom:var(--s-4)}
+.spec .lbl{font-family:var(--font-mono);font-size:11px;color:var(--text-faint)}
+.d1{font-size:46px;font-weight:700;letter-spacing:-1px;line-height:1.05}
+.d2{font-size:30px;font-weight:600;letter-spacing:-.4px}
+.body-l{font-size:17px;color:var(--text-dim)}
+.mono-s{font-family:var(--font-mono);font-size:13px;color:var(--text-dim)}
+
+.tokbox{font-family:var(--font-mono);font-size:11.5px;color:var(--text-faint);margin-top:8px}
+.elev{height:90px;border-radius:var(--r-md);background:var(--surface);border:1px solid var(--line);display:flex;align-items:flex-end;padding:10px;font-family:var(--font-mono);font-size:11px;color:var(--text-faint)}
+.sp-demo{background:var(--accent);border-radius:var(--r-xs);opacity:.85}
+
+footer{padding:var(--s-7) 0;border-top:1px solid var(--line-soft);color:var(--text-faint);font-size:13px}
+footer code{font-family:var(--font-mono);color:var(--text-dim)}
+</style>
+</head>
+<body>
+
+<!-- logo mark reused everywhere -->
+<svg style="display:none">
+<symbol id="mark" viewBox="0 0 256 256">
+  <mask id="gc"><rect width="256" height="256" fill="#fff"/>
+    <circle cx="136" cy="116" r="28" fill="none" stroke="#000" stroke-width="12"/>
+    <line x1="157" y1="137" x2="183" y2="163" stroke="#000" stroke-width="15" stroke-linecap="round"/></mask>
+  <path d="M74 168 a42 42 0 0 1 -4 -83.6 a52 52 0 0 1 100.5 -12 a38 38 0 0 1 9.5 95.6 Z" fill="currentColor" mask="url(#gc)"/>
+</symbol>
+</svg>
+
+<nav><div class="wrap">
+  <span class="brand"><svg><use href="#mark"/></svg> Sleuth <small>Design System</small></span>
+  <div class="links">
+    <a href="#color">Color</a><a href="#type">Type</a><a href="#components">Components</a><a href="#voice">Voice</a>
+    <button class="toggle" id="themeBtn">◐ night</button>
+  </div>
+</div></nav>
+
+<div class="wrap">
+<header class="hero">
+  <svg class="hero-mark"><use href="#mark"/></svg>
+  <p class="eyebrow">Cloud Detective · Case System</p>
+  <h1>Follow the <span class="glow">logs</span>.<br>Crack the case.</h1>
+  <p class="lede">The design language for a cloud detective's toolkit — a tool that watches your <code>sst dev</code> stage and surfaces every invocation as evidence. Built on SST's own palette and type, dressed for late-night investigations.</p>
+  <div class="chiprow">
+    <span class="chip">Rubik · IBM Plex Mono</span>
+    <span class="chip">SST orange hsl(13 88% 60%)</span>
+    <span class="chip">Indigo-noir surfaces</span>
+    <span class="chip">Light + dark</span>
+  </div>
+</header>
+</div>
+
+<div class="wrap">
+
+<!-- 01 PRINCIPLES -->
+<section id="principles">
+  <div class="sec-head"><span class="no">01</span><h2>Principles</h2></div>
+  <div class="grid g4">
+    <div class="card"><h3>Evidence first</h3><p>Data is the case. Chrome recedes; logs, payloads and errors take the spotlight.</p></div>
+    <div class="card"><h3>Calm at 2am</h3><p>Dark by default, low glare, warm accent. Long stakeouts shouldn't strain the eyes.</p></div>
+    <div class="card"><h3>One clear lead</h3><p>A single orange accent points to the next action. Never two competing highlights.</p></div>
+    <div class="card"><h3>Monospace = truth</h3><p>Anything machine-emitted — ids, timings, payloads — is set in IBM Plex Mono.</p></div>
+  </div>
+</section>
+
+<!-- 02 COLOR -->
+<section id="color">
+  <div class="sec-head"><span class="no">02</span><h2>Color</h2><p>Lifted from the SST Console tokens.</p></div>
+  <p class="lead">The accent is SST's signature orange — the detective's lamplight. Surfaces are an indigo-noir scale. Semantic colours double as the connection states of the live log client (<code>open</code>, <code>connecting</code>, <code>closed</code>).</p>
+
+  <h3 style="font-size:14px;color:var(--text-faint);font-family:var(--font-mono);text-transform:uppercase;letter-spacing:1px">Brand</h3>
+  <div class="grid g4" style="margin-bottom:var(--s-5)">
+    <div class="swatch"><div class="chip-col" style="background:var(--orange-500)"></div><div class="meta"><b>Lamplight</b><span>--orange-500</span><span>hsl(13 88% 60%)</span></div></div>
+    <div class="swatch"><div class="chip-col" style="background:var(--orange-700)"></div><div class="meta"><b>Lamplight deep</b><span>--orange-700</span><span>hsl(13 88% 48%)</span></div></div>
+    <div class="swatch"><div class="chip-col" style="background:var(--amber-600)"></div><div class="meta"><b>Brass</b><span>--amber-600</span><span>hsl(43 95% 48%)</span></div></div>
+    <div class="swatch"><div class="chip-col" style="background:var(--blue-500)"></div><div class="meta"><b>Steel</b><span>--blue-500</span><span>hsl(198 39% 51%)</span></div></div>
+  </div>
+
+  <h3 style="font-size:14px;color:var(--text-faint);font-family:var(--font-mono);text-transform:uppercase;letter-spacing:1px">Ink — indigo-noir surfaces</h3>
+  <div class="grid g4" style="margin-bottom:var(--s-5)">
+    <div class="swatch"><div class="chip-col" style="background:var(--ink-950)"></div><div class="meta"><b>Ink 950</b><span>--ink-950</span><span>app background</span></div></div>
+    <div class="swatch"><div class="chip-col" style="background:var(--ink-900)"></div><div class="meta"><b>Ink 900</b><span>--ink-900</span><span>surface</span></div></div>
+    <div class="swatch"><div class="chip-col" style="background:var(--ink-800)"></div><div class="meta"><b>Ink 800</b><span>--ink-800</span><span>raised</span></div></div>
+    <div class="swatch"><div class="chip-col" style="background:var(--ink-600)"></div><div class="meta"><b>Ink 600</b><span>--ink-600</span><span>borders / dim</span></div></div>
+  </div>
+
+  <h3 style="font-size:14px;color:var(--text-faint);font-family:var(--font-mono);text-transform:uppercase;letter-spacing:1px">Semantic / connection state</h3>
+  <div class="grid g4">
+    <div class="swatch"><div class="chip-col" style="background:var(--green-500)"></div><div class="meta"><b>Open</b><span>connected · success</span></div></div>
+    <div class="swatch"><div class="chip-col" style="background:var(--amber-500)"></div><div class="meta"><b>Connecting</b><span>pending · running</span></div></div>
+    <div class="swatch"><div class="chip-col" style="background:var(--red-500)"></div><div class="meta"><b>Closed</b><span>error · failed</span></div></div>
+    <div class="swatch"><div class="chip-col" style="background:var(--cream)"></div><div class="meta"><b>Cream</b><span>--cream</span><span>text on ink</span></div></div>
+  </div>
+</section>
+
+<!-- 03 TYPE -->
+<section id="type">
+  <div class="sec-head"><span class="no">03</span><h2>Typography</h2><p>Rubik + IBM Plex Mono.</p></div>
+  <p class="lead">Rubik carries the voice — friendly, slightly geometric. IBM Plex Mono is for evidence: ids, timestamps, durations, payloads and code.</p>
+  <div class="spec"><div class="lbl">Display / Rubik 700 · 46</div><div class="d1">The case of the cold start</div></div>
+  <div class="spec"><div class="lbl">Heading / Rubik 600 · 30</div><div class="d2">Eleven invocations, one suspect</div></div>
+  <div class="spec"><div class="lbl">Body large / Rubik 400 · 17</div><div class="body-l">Every request that crosses your dev stage is logged, timed and filed — ready for cross-examination.</div></div>
+  <div class="spec"><div class="lbl">Mono / IBM Plex Mono 400 · 13</div><div class="mono-s">GET /orders/42 · 128ms · req_8f3a91c · status=success</div></div>
+</section>
+
+<!-- 04 FOUNDATIONS -->
+<section id="foundations">
+  <div class="sec-head"><span class="no">04</span><h2>Space · Radius · Elevation</h2></div>
+  <div class="grid g2">
+    <div class="card">
+      <h3 style="margin-top:0">Spacing — 4pt scale</h3>
+      <div style="display:flex;align-items:flex-end;gap:10px;height:70px">
+        <div class="sp-demo" style="width:4px;height:4px"></div>
+        <div class="sp-demo" style="width:8px;height:8px"></div>
+        <div class="sp-demo" style="width:12px;height:12px"></div>
+        <div class="sp-demo" style="width:16px;height:16px"></div>
+        <div class="sp-demo" style="width:24px;height:24px"></div>
+        <div class="sp-demo" style="width:32px;height:32px"></div>
+        <div class="sp-demo" style="width:48px;height:48px"></div>
+      </div>
+      <div class="tokbox">--s-1 … --s-8 · 4 8 12 16 24 32 48 64</div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Radius</h3>
+      <div class="row">
+        <div style="width:56px;height:56px;background:var(--surface-3);border:1px solid var(--line);border-radius:var(--r-xs)"></div>
+        <div style="width:56px;height:56px;background:var(--surface-3);border:1px solid var(--line);border-radius:var(--r-sm)"></div>
+        <div style="width:56px;height:56px;background:var(--surface-3);border:1px solid var(--line);border-radius:var(--r-md)"></div>
+        <div style="width:56px;height:56px;background:var(--surface-3);border:1px solid var(--line);border-radius:var(--r-lg)"></div>
+      </div>
+      <div class="tokbox">xs 6 · sm 9 · md 13 · lg 20 · pill ∞</div>
+    </div>
+  </div>
+  <div class="grid g3" style="margin-top:var(--s-4)">
+    <div class="elev" style="box-shadow:none">flat · none</div>
+    <div class="elev" style="box-shadow:0 1px 2px hsl(240 40% 4%/.3),0 4px 10px hsl(240 40% 4%/.3)">raised · --shadow-sm</div>
+    <div class="elev" style="box-shadow:var(--shadow)">floating · --shadow</div>
+  </div>
+</section>
+
+<!-- 05 COMPONENTS -->
+<section id="components">
+  <div class="sec-head"><span class="no">05</span><h2>Components</h2></div>
+
+  <h3>Buttons</h3>
+  <div class="row" style="margin-bottom:var(--s-6)">
+    <button class="btn btn-primary"><svg><use href="#mark"/></svg> Open case</button>
+    <button class="btn btn-secondary">Filter</button>
+    <button class="btn btn-ghost">Dismiss</button>
+    <button class="btn btn-danger">Clear evidence</button>
+  </div>
+
+  <h3>Connection status</h3>
+  <div class="row" style="margin-bottom:var(--s-6)">
+    <span class="pill open"><span class="dot"></span>on the case · connected</span>
+    <span class="pill connecting"><span class="dot"></span>tailing lead · connecting</span>
+    <span class="pill closed"><span class="dot"></span>cold trail · closed</span>
+  </div>
+
+  <h3>Evidence tags</h3>
+  <div class="tagset" style="margin-bottom:var(--s-6)">
+    <span class="etag">fn <b>OrdersApi</b></span><span class="etag">cold&nbsp;start</span>
+    <span class="etag">region <b>us-east-1</b></span><span class="etag">128&nbsp;ms</span><span class="etag">req <b>8f3a91c</b></span>
+  </div>
+
+  <div class="grid g2" style="margin-bottom:var(--s-6)">
+    <div>
+      <h3>Search & input</h3>
+      <div class="search field" style="margin-bottom:var(--s-3)"><label>Interrogate logs</label>
+        <div style="position:relative"><svg><use href="#mark"/></svg><input class="input" placeholder="filter by function, status, request id…"></div>
+      </div>
+      <div class="field"><label>Stage</label><input class="input" value="dev — sharehouse/brendon" readonly></div>
+    </div>
+    <div>
+      <h3>Tabs</h3>
+      <div class="tabs" style="margin-bottom:var(--s-4)" id="tabs">
+        <button class="active">All</button><button>Errors</button><button>Slow</button><button>Cold</button>
+      </div>
+      <div class="alert info"><div class="bar"></div><div><b>23 invocations on file</b><span>3 errors · 2 cold starts · slowest 1,204ms</span></div></div>
+    </div>
+  </div>
+
+  <h3>Case file card</h3>
+  <div class="grid g2" style="margin-bottom:var(--s-6)">
+    <div class="card case"><span class="tag">Exhibit A</span>
+      <h3>OrdersApi · timeout</h3>
+      <p>Function exceeded 10s on 3 of the last 50 invocations. All three followed a cold start in <code>us-east-1</code>.</p>
+      <div class="tagset" style="margin-top:12px"><span class="etag">first seen <b>14:02</b></span><span class="etag">count <b>3</b></span></div>
+    </div>
+    <div class="card case"><span class="tag">Exhibit B</span>
+      <h3>Email · undelivered</h3>
+      <p>SES returned <code>MessageRejected</code>. Sender identity not verified for the dev stage.</p>
+      <div class="tagset" style="margin-top:12px"><span class="etag">status <b>error</b></span><span class="etag">req <b>a01f…</b></span></div>
+    </div>
+  </div>
+
+  <h3>Live evidence feed</h3>
+  <div class="feed" id="feed" style="margin-bottom:var(--s-6)">
+    <div class="logrow ok"><span class="ic">✓</span><span class="fn">OrdersApi</span><span class="ts">14:21:07</span><span class="req">req_8f3a91c</span><span class="dur">128ms</span></div>
+    <div class="logrow run"><span class="ic">•</span><span class="fn">Web</span><span class="ts">14:21:09</span><span class="req">req_b2c004d</span><span class="dur">running…</span></div>
+    <div class="logrow err"><span class="ic">✕</span><span class="fn">Email</span><span class="ts">14:21:10</span><span class="req">req_a01f7e2</span><span class="dur">312ms</span></div>
+    <div class="logrow ok"><span class="ic">✓</span><span class="fn">Db.migrate</span><span class="ts">14:21:12</span><span class="req">req_77b9a10</span><span class="dur">54ms</span></div>
+  </div>
+
+  <h3>Table</h3>
+  <div class="card" style="padding:0;overflow:hidden;margin-bottom:var(--s-6)">
+    <table>
+      <thead><tr><th>Function</th><th>Status</th><th>Duration</th><th>Request</th></tr></thead>
+      <tbody>
+        <tr><td>OrdersApi</td><td><span class="pill open" style="padding:2px 9px"><span class="dot"></span>success</span></td><td><code>128ms</code></td><td><code>req_8f3a91c</code></td></tr>
+        <tr><td>Email</td><td><span class="pill closed" style="padding:2px 9px"><span class="dot"></span>error</span></td><td><code>312ms</code></td><td><code>req_a01f7e2</code></td></tr>
+        <tr><td>Web</td><td><span class="pill connecting" style="padding:2px 9px"><span class="dot"></span>running</span></td><td><code>—</code></td><td><code>req_b2c004d</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Code / payload</h3>
+  <div class="card">
+    <div class="copybar"><span class="mono-s">invocation.input.json</span><button class="btn btn-ghost" onclick="copyCode(this)">copy</button></div>
+    <pre class="code"><span class="tok-c">// req_8f3a91c · OrdersApi</span>
+{ <span class="tok-s">"path"</span>: <span class="tok-s">"/orders/42"</span>, <span class="tok-s">"method"</span>: <span class="tok-s">"GET"</span>,
+  <span class="tok-s">"cold"</span>: <span class="tok-k">false</span>, <span class="tok-s">"durationMs"</span>: <span class="tok-n">128</span> }</pre>
+  </div>
+</section>
+
+<!-- 06 VOICE -->
+<section id="voice">
+  <div class="sec-head"><span class="no">06</span><h2>Voice & tone</h2></div>
+  <p class="lead">Dry, confident, a little noir — never cutesy. The detective metaphor lives in labels and empty states, not in error messages, which stay precise and technical.</p>
+  <div class="grid g2">
+    <div class="card"><h3 style="margin-top:0;color:var(--green-500)">Do</h3>
+      <p style="font-family:var(--font-mono);font-size:13px">"No leads yet. Trigger a function in your dev stage."<br><br>"Cold trail — lost the connection to <code>localhost:13557</code>. Retrying."<br><br>"3 errors on file."</p></div>
+    <div class="card"><h3 style="margin-top:0;color:var(--red-500)">Don't</h3>
+      <p style="font-family:var(--font-mono);font-size:13px">"Uh oh! 🕵️ Looks like there's nothing here yet!!"<br><br>"Whoopsie, the case went cold 😢"<br><br>"You have some errors maybe?"</p></div>
+  </div>
+</section>
+
+<!-- 07 TOKENS -->
+<section id="tokens">
+  <div class="sec-head"><span class="no">07</span><h2>Copy the tokens</h2></div>
+  <p class="lead">Drop these CSS custom properties into your Tauri app's root stylesheet. They power both themes via <code>[data-theme]</code>.</p>
+  <div class="card">
+    <div class="copybar"><span class="mono-s">tokens.css</span><button class="btn btn-ghost" onclick="copyCode(this)">copy</button></div>
+    <pre class="code">:root{
+  <span class="tok-c">/* brand */</span>
+  <span class="tok-k">--accent</span>: hsl(13 88% 60%);   <span class="tok-c">/* SST lamplight */</span>
+  <span class="tok-k">--accent-hov</span>: hsl(13 88% 66%);
+  <span class="tok-c">/* ink — indigo-noir */</span>
+  <span class="tok-k">--bg</span>: hsl(240 28% 9%);
+  <span class="tok-k">--surface</span>: hsl(240 28% 12%);
+  <span class="tok-k">--surface-2</span>: hsl(240 26% 15%);
+  <span class="tok-k">--line</span>: hsl(240 18% 24%);
+  <span class="tok-k">--text</span>: hsl(20 100% 99%);
+  <span class="tok-k">--text-dim</span>: hsl(240 14% 72%);
+  <span class="tok-c">/* state */</span>
+  <span class="tok-k">--ok</span>: hsl(150 55% 45%);
+  <span class="tok-k">--pending</span>: hsl(43 95% 52%);
+  <span class="tok-k">--error</span>: hsl(2 84% 55%);
+  <span class="tok-c">/* type */</span>
+  <span class="tok-k">--font-ui</span>: <span class="tok-s">'Rubik'</span>, system-ui, sans-serif;
+  <span class="tok-k">--font-mono</span>: <span class="tok-s">'IBM Plex Mono'</span>, ui-monospace, monospace;
+}</pre>
+  </div>
+</section>
+
+<footer>
+  <p><strong>Sleuth</strong> — a cloud detective design system · palette &amp; type extracted from the SST Console snapshot, themed for your <code>sst dev</code> log viewer.</p>
+  <p>Fonts: Rubik &amp; IBM Plex Mono (Google Fonts). Logo: cloud + magnifying-glass cutout, <code>currentColor</code>.</p>
+</footer>
+
+</div>
+
+<script>
+const root=document.documentElement, btn=document.getElementById('themeBtn');
+btn.onclick=()=>{const d=root.getAttribute('data-theme')==='dark';root.setAttribute('data-theme',d?'light':'dark');btn.textContent=d?'☀ day':'◐ night';};
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');});
+function copyCode(el){const pre=el.closest('.card').querySelector('pre.code');navigator.clipboard?.writeText(pre.innerText);const t=el.textContent;el.textContent='copied ✓';setTimeout(()=>el.textContent=t,1200);}
+/* tiny live-feed flourish: cycle the "running" row to done */
+setInterval(()=>{const run=document.querySelector('#feed .logrow.run');if(!run)return;
+  run.classList.remove('run');run.classList.add('ok');run.querySelector('.ic').textContent='✓';
+  run.querySelector('.dur').textContent=(40+Math.floor(Math.random()*400))+'ms';},2600);
+</script>
+</body>
+</html>
