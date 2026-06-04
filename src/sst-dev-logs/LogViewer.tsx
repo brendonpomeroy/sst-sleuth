@@ -30,6 +30,8 @@ export function LogViewer() {
         shownCount={vm.shownCount}
         totalCount={vm.totalCount}
         onClear={vm.clearAll}
+        onExport={vm.exportShown}
+        exportStatus={vm.exportStatus}
       />
 
       <Toolbar vm={vm} />

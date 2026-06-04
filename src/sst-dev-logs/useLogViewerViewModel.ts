@@ -30,9 +30,12 @@ import {
   saveCustomLabels,
   type CustomLabel,
 } from "./customLabels";
+import { tauriExportRepository, type ExportRepository } from "./exportRepository";
 import type { Invocation } from "./types";
 
-export function useLogViewerViewModel() {
+export function useLogViewerViewModel(
+  exportRepo: ExportRepository = tauriExportRepository,
+) {
   const logs = useSstDevLogs();
 
   const [selected, setSelected] = useState<string | "all">("all");
@@ -41,6 +44,7 @@ export function useLogViewerViewModel() {
   const [combinator, setCombinator] = useState<FilterCombinator>("and");
   const [customLabels, setCustomLabels] = useState<CustomLabel[]>(loadCustomLabels);
   const [inspectedId, setInspectedId] = useState<string | null>(null);
+  const [exportStatus, setExportStatus] = useState<"idle" | "exporting" | "error">("idle");
 
   // Persist display toggles + custom labels across sessions (best-effort).
   useEffect(() => saveDisplayOptions(display), [display]);
@@ -114,6 +118,21 @@ export function useLogViewerViewModel() {
 
   const clearRules = useCallback(() => setRules([]), []);
 
+  /* ── export ────────────────────────────────────────────────────────────── */
+
+  /** Export the currently-shown invocations (post-filter) to a JSON file. */
+  const exportShown = useCallback(async () => {
+    if (shown.length === 0 || exportStatus === "exporting") return;
+    setExportStatus("exporting");
+    try {
+      await exportRepo.exportInvocations(shown, logs.info);
+      setExportStatus("idle");
+    } catch {
+      setExportStatus("error");
+      setTimeout(() => setExportStatus("idle"), 2000);
+    }
+  }, [shown, logs.info, exportRepo, exportStatus]);
+
   return {
     // connection / data
     status: logs.status,
@@ -129,6 +148,10 @@ export function useLogViewerViewModel() {
     // derived list
     shown,
     shownCount,
+
+    // export
+    exportStatus,
+    exportShown,
 
     // inspection panel
     inspected,

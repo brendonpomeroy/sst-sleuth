@@ -20,6 +20,9 @@ interface LogViewerHeaderProps {
   /** Total captured, before filtering. */
   totalCount: number;
   onClear: () => void;
+  /** Export the currently-shown invocations to a JSON file. */
+  onExport: () => void;
+  exportStatus: "idle" | "exporting" | "error";
 }
 
 export function LogViewerHeader({
@@ -28,6 +31,8 @@ export function LogViewerHeader({
   shownCount,
   totalCount,
   onClear,
+  onExport,
+  exportStatus,
 }: LogViewerHeaderProps) {
   const countLabel =
     shownCount === totalCount
@@ -53,6 +58,19 @@ export function LogViewerHeader({
 
       <span className="ml-auto font-mono text-xs text-fg-dim">{countLabel}</span>
       <ThemeToggle />
+      <Button
+        variant="secondary"
+        onClick={onExport}
+        disabled={shownCount === 0 || exportStatus === "exporting"}
+        title="Export the invocations in the current view to a JSON file"
+        className="disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {exportStatus === "exporting"
+          ? "Exporting…"
+          : exportStatus === "error"
+            ? "Export failed"
+            : "Export JSON"}
+      </Button>
       <Button variant="secondary" onClick={onClear}>
         Clear evidence
       </Button>

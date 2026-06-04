@@ -1,14 +1,19 @@
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
+/// Write UTF-8 text to a path the user chose via the save dialog.
+///
+/// Privileged file I/O lives in Rust behind a narrow command rather than the
+/// broad `fs` plugin: the frontend only ever hands us a path the user already
+/// picked, and we surface failures as a structured string the repository maps.
 #[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
+fn write_text_file(path: String, contents: String) -> Result<(), String> {
+    std::fs::write(&path, contents).map_err(|e| format!("io: {e}"))
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet])
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![write_text_file])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
