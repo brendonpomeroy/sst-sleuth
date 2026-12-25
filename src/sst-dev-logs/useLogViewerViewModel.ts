@@ -31,12 +31,18 @@ import {
   type CustomLabel,
 } from "./customLabels";
 import { tauriExportRepository, type ExportRepository } from "./exportRepository";
+import { useStreamProblems } from "./useStreamProblems";
+import type { StreamRepository } from "./streamRepository";
 import type { Invocation } from "./types";
 
 export function useLogViewerViewModel(
   exportRepo: ExportRepository = tauriExportRepository,
+  streamRepo?: StreamRepository,
 ) {
   const logs = useSstDevLogs();
+  const stream = useStreamProblems(streamRepo);
+
+  const [viewMode, setViewMode] = useState<"board" | "activity">("board");
 
   const [selected, setSelected] = useState<string | "all">("all");
   const [display, setDisplay] = useState<DisplayOptions>(loadDisplayOptions);
@@ -152,6 +158,16 @@ export function useLogViewerViewModel(
     // export
     exportStatus,
     exportShown,
+
+    // view mode (case board vs. raw activity firehose)
+    viewMode,
+    setViewMode,
+
+    // stream problems (errors/builds the /socket feed can't show)
+    problems: stream.problems,
+    streamStatus: stream.streamStatus,
+    dismissProblem: stream.dismissProblem,
+    clearProblems: stream.clearProblems,
 
     // inspection panel
     inspected,

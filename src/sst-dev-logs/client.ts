@@ -52,6 +52,13 @@ export interface SstDevLogClientOptions {
 
 type Listener = (snapshot: DevLogSnapshot) => void;
 
+/** A raw, undecoded `{ type, properties }` frame — for an activity firehose. */
+export interface RawSocketEvent {
+  type: string;
+  properties: unknown;
+}
+type RawListener = (event: RawSocketEvent) => void;
+
 export class SstDevLogClient {
   private readonly urls: readonly string[];
   private readonly reconnectMs: number;
@@ -74,6 +81,7 @@ export class SstDevLogClient {
   private cached: DevLogSnapshot = { status: "connecting", info: {}, all: [], byFunction: {} };
 
   private readonly listeners = new Set<Listener>();
+  private readonly rawListeners = new Set<RawListener>();
 
   constructor(opts: SstDevLogClientOptions = {}) {
     this.urls = opts.urls?.length ? opts.urls : DEFAULT_DEV_SOCKET_URLS;
@@ -113,6 +121,16 @@ export class SstDevLogClient {
   /** Current immutable snapshot (stable reference between changes). */
   snapshot(): DevLogSnapshot {
     return this.cached;
+  }
+
+  /**
+   * Subscribe to every raw `{ type, properties }` frame as it arrives — the
+   * undecoded feed behind the upserted invocation view. Used by the activity
+   * firehose; returns an unsubscribe function.
+   */
+  subscribeRaw(listener: RawListener): () => void {
+    this.rawListeners.add(listener);
+    return () => this.rawListeners.delete(listener);
   }
 
   /** Clear all accumulated invocations (UI "clear" button). */
@@ -187,6 +205,13 @@ export class SstDevLogClient {
       return;
     }
     if (!evt || typeof evt.type !== "string") return;
+
+    // Fan out the raw frame first — the firehose sees every type, including the
+    // ones the invocation switch below ignores.
+    if (this.rawListeners.size > 0) {
+      const raw: RawSocketEvent = { type: evt.type, properties: (evt as { properties?: unknown }).properties };
+      for (const l of this.rawListeners) l(raw);
+    }
 
     switch (evt.type) {
       case "invocation": {

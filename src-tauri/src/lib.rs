@@ -1,3 +1,7 @@
+mod sst_stream;
+
+use sst_stream::StreamState;
+
 /// Write UTF-8 text to a path the user chose via the save dialog.
 ///
 /// Privileged file I/O lives in Rust behind a narrow command rather than the
@@ -13,7 +17,12 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![write_text_file])
+        .manage(StreamState::default())
+        .invoke_handler(tauri::generate_handler![
+            write_text_file,
+            sst_stream::start_sst_stream,
+            sst_stream::stop_sst_stream
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
